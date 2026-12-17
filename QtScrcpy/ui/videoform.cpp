@@ -783,6 +783,7 @@ void VideoForm::mousePressEvent(QMouseEvent *event)
         QPointF mappedPos = vw->mapFrom(this, localPos.toPoint());
         QMouseEvent newEvent(event->type(), mappedPos, globalPos, event->button(), event->buttons(), event->modifiers());
         emit device->mouseEvent(&newEvent, m_frameSize, vw->size());
+        m_pressedMouseButtons.insert(event->button());
 
         // debug keymap pos
         if (event->button() == Qt::LeftButton) {
@@ -834,6 +835,7 @@ void VideoForm::mouseReleaseEvent(QMouseEvent *event)
         }
         QMouseEvent newEvent(event->type(), local, globalPos, event->button(), event->buttons(), event->modifiers());
         emit device->mouseEvent(&newEvent, m_frameSize, vw->size());
+        m_pressedMouseButtons.remove(event->button());
     } else {
         m_dragPosition = QPoint(0, 0);
     }
@@ -971,6 +973,18 @@ void VideoForm::focusOutEvent(QFocusEvent *event)
             emit device->keyEvent(&release, m_frameSize, widgetSize);
         }
     }
+    // Same for held mouse buttons: a release lost to focus change permanently
+    // occupies one of the device's touch slots until the app restarts.
+    if (device && !m_pressedMouseButtons.isEmpty()) {
+        QWidget *vw = videoWidget();
+        QSize widgetSize = vw ? vw->size() : m_frameSize;
+        for (int button : m_pressedMouseButtons) {
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(), QPointF(),
+                                static_cast<Qt::MouseButton>(button), Qt::NoButton, Qt::NoModifier);
+            emit device->mouseEvent(&release, m_frameSize, widgetSize);
+        }
+    }
+    m_pressedMouseButtons.clear();
     m_pressedKeys.clear();
     QWidget::focusOutEvent(event);
 }

@@ -106,6 +106,7 @@ private:
     QPoint m_fullScreenBeforePos;
     QString m_serial;
     QSet<int> m_pressedKeys;
+    QSet<int> m_pressedMouseButtons;
     int m_decodeMode = 0;
     bool m_metalFirstFrame = true;  // Metal 首次帧标记
     bool m_flexDisplay = false;
