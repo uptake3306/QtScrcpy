@@ -248,15 +248,15 @@ set(QC_MAIN_SOURCES
 
 # plantform file
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-    # Define VERSION macros for .rc file
-    add_compile_definitions(
-        VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
-        VERSION_MINOR=${PROJECT_VERSION_MINOR}
-        VERSION_PATCH=${PROJECT_VERSION_PATCH}
-        VERSION_RC_STR="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}"
+    # Configure the resource file with literal version numbers; MSVC's rc.exe
+    # does not receive CMAKE compile definitions.
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/res/${PROJECT_NAME}.rc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.rc"
+        @ONLY
     )
     set(QC_PLANTFORM_SOURCES
-        "${CMAKE_CURRENT_SOURCE_DIR}/res/${PROJECT_NAME}.rc"
+        "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.rc"
     )
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
