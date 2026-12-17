@@ -928,6 +928,9 @@ void VideoForm::wheelEvent(QWheelEvent *event)
 
 void VideoForm::keyPressEvent(QKeyEvent *event)
 {
+    if (!event->isAutoRepeat()) {
+        m_pressedKeys.insert(event->key());
+    }
     auto device = qsc::IDeviceManage::getInstance().getDevice(m_serial);
     if (!device) {
         return;
@@ -943,6 +946,9 @@ void VideoForm::keyPressEvent(QKeyEvent *event)
 
 void VideoForm::keyReleaseEvent(QKeyEvent *event)
 {
+    if (!event->isAutoRepeat()) {
+        m_pressedKeys.remove(event->key());
+    }
     auto device = qsc::IDeviceManage::getInstance().getDevice(m_serial);
     if (!device) {
         return;
@@ -950,6 +956,23 @@ void VideoForm::keyReleaseEvent(QKeyEvent *event)
     QWidget *vw = videoWidget();
     QSize widgetSize = vw ? vw->size() : m_frameSize;
     emit device->keyEvent(event, m_frameSize, widgetSize);
+}
+
+void VideoForm::focusOutEvent(QFocusEvent *event)
+{
+    // Losing focus (alt-tab, another window) swallows key releases, which
+    // leaves touches/keys held on the device. Synthesize releases here.
+    auto device = qsc::IDeviceManage::getInstance().getDevice(m_serial);
+    if (device && !m_pressedKeys.isEmpty()) {
+        QWidget *vw = videoWidget();
+        QSize widgetSize = vw ? vw->size() : m_frameSize;
+        for (int key : m_pressedKeys) {
+            QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
+            emit device->keyEvent(&release, m_frameSize, widgetSize);
+        }
+    }
+    m_pressedKeys.clear();
+    QWidget::focusOutEvent(event);
 }
 
 void VideoForm::paintEvent(QPaintEvent *paint)
